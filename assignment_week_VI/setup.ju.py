@@ -191,10 +191,6 @@ nicephasespecplot(N=N,dftvalues=xdft,caption ='Phase plot',hvsize = [16,9])
 
 nicemagspecplot(N=N,dftvalues=xdft,caption ='Mag plot',hvsize = [16,9])
 
-
-
-
-
 # %% [markdown]
 """
 <br>
@@ -322,6 +318,7 @@ xdft = np.fft.fft(x,128)
 
 
 nicemagspecplot(N=N,dftvalues=xdft,caption ='Mag plot',hvsize = [16,9])
+
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
@@ -368,8 +365,6 @@ ydft = np.fft.fft(y,128)
 nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [16,9])
 
 nicemagspecplot(N=N,dftvalues=ydft,caption ='Mag plot',hvsize = [16,9])
-
-
 
 # %% [markdown]
 """
@@ -431,10 +426,6 @@ ydft = np.fft.fft(y,128)
 
 nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [16,9])
 
-
-
-
-
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
@@ -482,7 +473,6 @@ y_dropped[:-1] = x[1:]
 nicephasespecplot(N=N,dftvalues=fft_shift(y_dropped),caption ='Phase plot',hvsize = [16,9])
 
 nicemagspecplot(N=N,dftvalues=fft_shift(y_dropped),caption ='Phase plot',hvsize = [16,9])
-
 
 # %% [markdown]
 """
@@ -533,8 +523,6 @@ y_circular = np.roll(x,-1)
 nicephasespecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize = [16,9])
 
 nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize = [16,9])
-
-
 
 # %% [markdown]
 """
@@ -592,7 +580,6 @@ nicesignalplot(scale =time ,values = xx,caption = "hi")
 
 display(Audio(xx,rate = fs))
 
-
 # %% [markdown]
 """
 <br>
@@ -621,6 +608,52 @@ display(Audio(xx,rate = fs))
 # %%
 # Write your code here
 
+from numpy.fft import fft as fft
+
+fs, xx = wv.read('data/whistle.wav')
+
+# the deciding values for the assignment
+start_time = 0.85
+end_time = len(xx)/fs - 1.20
+offset = 0.25     
+
+N = 512  
+
+# calculating indexes of where to sample from
+start_index = int((start_time + offset) * fs)
+end_index = int((end_time - offset) * fs)
+
+# used to start at the end or the beginning
+xlow = xx[start_index : start_index + N]
+xhigh = xx[end_index - N : end_index]
+
+# fft for both the beginning and end
+dft_xlow = fft(xlow, n = N) 
+dft_xhigh = fft(xhigh, n = N) 
+
+# nice plots
+nicemagspecplot(N = N,dftvalues = dft_xhigh, caption = 'dft x high', hvsize = [8,6])
+nicemagspecplot(N = N,dftvalues = dft_xlow, caption = 'dft x low', hvsize = [8,6])
+
+xlow_mag = np.abs(dft_xlow)
+xhigh_mag = np.abs(dft_xhigh)
+
+freq_low = np.linspace(0, fs, N, endpoint=False)
+freq_high = np.linspace(0, fs, N, endpoint=False)
+
+plt.figure(figsize=(8, 6)) 
+
+plt.plot(freq_low, xlow_mag, label='Low Tone (xlow)')
+plt.plot(freq_high, xhigh_mag, label='High Tone (xhigh)')
+
+plt.xlabel('Frequency (Hz)')
+plt.ylabel('Magnitude')
+plt.title('Magnitude and Spectra')
+plt.legend()
+plt.grid(True)
+plt.xlim(0, 2000)  
+plt.show()
+
 # %% [markdown]
 """
 <br>
@@ -633,7 +666,9 @@ display(Audio(xx,rate = fs))
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b>We choose these by observing from which time on the frequency started
+to appear until the frequency and magnitude did not grow anymore. We observed a
+lowest tone of around 500hz and a highest tone of around 1900hz.</b>
 </div>
 """
 
@@ -651,19 +686,60 @@ Note: When plotting signals on top of each other, some may appear less visible t
 # %%
 # Write your code here
 
-# Sample code for plotting two spectra in a single figure. 
-# Note that the signals have a different number of samples.
+from numpy.fft import fft
 
-Nxx1 = 256
-Nxx2 = 64
-xx1  = np.arange(0,Nxx1)
-xx2  = 400*np.cos(0.4*np.pi*np.arange(0,Nxx2))
+fs, xx = wv.read('data/whistle.wav')
 
-XX1  = np.abs(np.fft.fft(xx1))
-XX2  = np.abs(np.fft.fft(xx2))
 
-plt.figure()
-plt.plot(np.arange(len(xx1)) * (2 * np.pi / len(xx1)), np.abs(XX1))
-plt.plot(np.arange(len(xx2)) * (2 * np.pi / len(xx2)), np.abs(XX2))
+# same values as for the previous assignment
+start_time = 0.85
+end_time = len(xx)/fs - 1.20
+offset = 0.25     
+
+# same setup as well
+start_index = int((start_time + offset) * fs)
+end_index = int((end_time - offset) * fs)
+
+xlow = xx[start_index : start_index + 512]
+xhigh = xx[end_index - 512 : end_index]
+
+N_full = len(xx)
+N_low = len(xlow)
+N_high = len(xhigh)
+
+# fourier transforms 
+XX = fft(xx)
+XX_mag = np.abs(XX)
+
+xlow_fft = fft(xlow)
+xlow_mag = np.abs(xlow_fft)
+
+xhigh_fft = fft(xhigh)
+xhigh_mag = np.abs(xhigh_fft)
+
+# magnitudes normalized 
+XX_mag_norm = XX_mag / np.max(XX_mag)
+xlow_mag_norm = xlow_mag / np.max(xlow_mag)
+xhigh_mag_norm = xhigh_mag / np.max(xhigh_mag)
+
+# axes for them all
+freq_full = np.linspace(0, fs, N_full, endpoint=False)
+freq_low = np.linspace(0, fs, N_low, endpoint=False)
+freq_high = np.linspace(0, fs, N_high, endpoint=False)
+
+# plotting timeee
+plt.figure(figsize=(8, 6))
+
+plt.plot(freq_full, XX_mag_norm, label='Full Signal (Normalized)')
+plt.plot(freq_low, xlow_mag_norm, label='Low Tone (xlow, Normalized)')
+plt.plot(freq_high, xhigh_mag_norm, label='High Tone (xhigh, Normalized)')
+
+plt.xlabel('Frequency (Hz)')
+plt.ylabel('Normalized Magnitude')
+plt.title('Magnitude Spectra Comparison (Normalized)')
+plt.legend()
+plt.grid(True)
+plt.xlim(0, 2000)
 plt.show()
+
 
