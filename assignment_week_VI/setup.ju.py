@@ -176,6 +176,8 @@ In this assignment we focus on the phase of a signal's spectrum. We consider the
 
 # %%
 # Write your code here
+
+from numpy.fft import fft as fft
 N = 128
 # digital radian frequencies
 t = np.linspace(-np.pi, np.pi, num = N)
@@ -305,6 +307,7 @@ holds
 
 # %%
 # Write your code here
+from numpy.fft import fft as fft
 N = 128
 # digital radian frequencies
 t = np.linspace(-np.pi, np.pi, num = N)
@@ -317,12 +320,12 @@ x[0], x[1], x[2] = 1, 1, 1
 xdft = np.fft.fft(x,128)
 
 
-nicemagspecplot(N=N,dftvalues=xdft,caption ='Mag plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=xdft,caption ='Phase plot ',hvsize =[8,6])
 
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b>It relates to it by being the same.</b>
 </div>
 """
 
@@ -395,6 +398,7 @@ shifted the input signal to the right... The phase plot is all shifted now.</b>
 # %%
 # Write your code here
 
+from numpy.fft import fft as fft
 
 
 
@@ -415,7 +419,7 @@ y = np.roll(x,5,0)
 ydft = np.fft.fft(y,128)
 
 
-nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [8,6])
 
 
 
@@ -424,7 +428,7 @@ y = np.roll(x,20,0)
 ydft = np.fft.fft(y,128)
 
 
-nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [8 ,6])
 
 # %% [markdown]
 """
@@ -463,16 +467,20 @@ x = np.zeros(N)
 indexes = np.arange(1,128,1)
 x[0], x[1], x[2] = 1, 1, 1
 
-def fft_shift(x):
+# was something else lol
+def fft_shifted(x):
     xdft = np.fft.fft(x)
-    return np.fft.fftshift(xdft)
+    return xdft
+    
+# np.fft.fftshift(xdft)
+
 
 y_dropped = np.zeros_like(x)
 y_dropped[:-1] = x[1:]
 
-nicephasespecplot(N=N,dftvalues=fft_shift(y_dropped),caption ='Phase plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=fft_shifted(y_dropped),caption ='Phase plot',hvsize = [16,9])
 
-nicemagspecplot(N=N,dftvalues=fft_shift(y_dropped),caption ='Phase plot',hvsize = [16,9])
+nicemagspecplot(N=N,dftvalues=fft_shifted(y_dropped),caption ='Phase plot',hvsize = [16,9])
 
 # %% [markdown]
 """
@@ -486,7 +494,9 @@ nicemagspecplot(N=N,dftvalues=fft_shift(y_dropped),caption ='Phase plot',hvsize 
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b> This result assumes the input delta(n+1) does not exist. this loss of
+terms can be seen by the regularity of the mag and phase plot. 
+c .</b>
 </div>
 """
 
@@ -504,6 +514,7 @@ Effectively the DFT does not only result in a periodic spectum (over $2\pi$), bu
 # %%
 # Write your code here
 
+from numpy.fft import fft as fft
 N = 128
 # digital radian frequencies
 t = np.linspace(-np.pi, np.pi, num = N)
@@ -514,15 +525,18 @@ x = np.zeros(N)
 indexes = np.arange(1,128,1)
 x[0], x[1], x[2] = 1, 1, 1
 
+x = np.roll(x,-1)
+
 def fft_shift(x):
-    xdft = np.fft.fft(x)
-    return np.fft.fftshift(xdft)
+    xdft = fft(x)
+    return xdft #np.fft.fftshift(xdft)
 
-y_circular = np.roll(x,-1)
+# y_circular = np.roll(x,-1)
 
+y_circular = x
 nicephasespecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize = [16,9])
 
-nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize = [16,9])
+nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Mag plot',hvsize = [16,9])
 
 # %% [markdown]
 """
@@ -536,7 +550,9 @@ nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b> The magplot is as we had expected but the phaseplot seems weird and
+circles back around at the edges. That is not so strange, but the periodicity
+therof seems off. <b>
 </div>
 """
 
@@ -573,12 +589,17 @@ nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize
 # %%
 # Write your code here
 
+from numpy.fft import fft as fft
+
 fs, xx = wv.read('data/whistle.wav')
 time = np.linspace(0,len(xx)/fs,len(xx))
 nicesignalplot(scale =time ,values = xx,caption = "hi")
 
 
 display(Audio(xx,rate = fs))
+
+print(f"The sampling frequncy of the signal is {round(fs,0)} Hz")
+
 
 # %% [markdown]
 """
@@ -592,7 +613,7 @@ display(Audio(xx,rate = fs))
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b> As stated above the sampling frequency is 5500 Hz.</b>
 </div>
 """
 
@@ -634,6 +655,9 @@ dft_xhigh = fft(xhigh, n = N)
 # nice plots
 nicemagspecplot(N = N,dftvalues = dft_xhigh, caption = 'dft x high', hvsize = [8,6])
 nicemagspecplot(N = N,dftvalues = dft_xlow, caption = 'dft x low', hvsize = [8,6])
+
+N_low = len(xlow)
+N_high = len(xhigh)
 
 xlow_mag = np.abs(dft_xlow)
 xhigh_mag = np.abs(dft_xhigh)
@@ -728,7 +752,7 @@ freq_low = np.linspace(0, fs, N_low, endpoint=False)
 freq_high = np.linspace(0, fs, N_high, endpoint=False)
 
 # plotting timeee
-plt.figure(figsize=(8, 6))
+plt.figure(figsize=(12, 6))
 
 plt.plot(freq_full, XX_mag_norm, label='Full Signal (Normalized)')
 plt.plot(freq_low, xlow_mag_norm, label='Low Tone (xlow, Normalized)')
@@ -741,5 +765,4 @@ plt.legend()
 plt.grid(True)
 plt.xlim(0, 2000)
 plt.show()
-
 
