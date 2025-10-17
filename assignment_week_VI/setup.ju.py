@@ -184,14 +184,15 @@ t = np.linspace(-np.pi, np.pi, num = N)
 
 # build the signal
 x = np.zeros(N)
+
 indexes = np.arange(1,128,1)
 x[0], x[1], x[2] = 1, 1, 1
 
 xdft = np.fft.fft(x,128)
 
-nicephasespecplot(N=N,dftvalues=xdft,caption ='Phase plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=xdft,caption ='Phase plot',hvsize = [8,6])
 
-nicemagspecplot(N=N,dftvalues=xdft,caption ='Mag plot',hvsize = [16,9])
+nicemagspecplot(N=N,dftvalues=xdft,caption ='Mag plot',hvsize = [8,6])
 
 # %% [markdown]
 """
@@ -228,11 +229,9 @@ As an example, verify that the 30-th DFT coefficient, corresponding to digital f
 """
 <div class="alert alert-block alert-success">
 
-
 $x(n) = \delta(n) + \delta(n-1) + \delta(n-2)$
 
 so
-
 $X(\omega) = 1 + e^{-i\omega} + e^{-2i\omega}$
 $= e^{-i\omega} e^{i\omega} + e^{-i\omega} + e^{-2i\omega}$
 $= (e^{-i\omega} + e^{+i\omega} + 1)\,e^{-i\omega}$
@@ -245,7 +244,7 @@ $=$ arg$(2\cos\omega + 1) - \omega$
 
 $\cos\omega < -\tfrac{1}{2}$ at
 
-$\displaystyle \frac{2\pi}{3} \le \omega \le \frac{4\pi}{3}$
+$\displaystyle \frac{2\pi}{3} < \omega < \frac{4\pi}{3}$
 
 so Arg$(X(\omega)) = \begin{cases}
 \pi - \omega, & \frac{2\pi}{3} < \omega < \frac{4\pi}{3} \\
@@ -282,9 +281,8 @@ and
 
 $\displaystyle \omega_{98} = \frac{196\pi}{128}$
 
-
 For which we know
-$X(30) = X(128-30)$
+$X(30) \equiv X(128-30)$
 $= X(98)$
 
 holds
@@ -309,6 +307,7 @@ holds
 # Write your code here
 from numpy.fft import fft as fft
 N = 128
+
 # digital radian frequencies
 t = np.linspace(-np.pi, np.pi, num = N)
 
@@ -319,13 +318,14 @@ x[0], x[1], x[2] = 1, 1, 1
 
 xdft = np.fft.fft(x,128)
 
-
 nicephasespecplot(N=N,dftvalues=xdft,caption ='Phase plot ',hvsize =[8,6])
 
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>It relates to it by being the same.</b>
+    <b>It relates to it by being the same shape but this is the discrete variant
+and this one only shows positive phase. you can see the phase is periodic
+though.</b>
 </div>
 """
 
@@ -347,8 +347,8 @@ Delay the signal $x[n]$ over one time instance, i.e. right-shift the data in the
 # %%
 # Write your code here
 
-
 N = 128
+
 # digital radian frequencies
 t = np.linspace(-np.pi, np.pi, num = N)
 
@@ -365,9 +365,9 @@ y = np.roll(x,1,0)
 ydft = np.fft.fft(y,128)
 
 
-nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [8,6])
 
-nicemagspecplot(N=N,dftvalues=ydft,caption ='Mag plot',hvsize = [16,9])
+nicemagspecplot(N=N,dftvalues=ydft,caption ='Mag plot',hvsize = [8,6])
 
 # %% [markdown]
 """
@@ -382,7 +382,10 @@ nicemagspecplot(N=N,dftvalues=ydft,caption ='Mag plot',hvsize = [16,9])
 """
 <div class="alert alert-block alert-success">
     <b>We used 0 for y[0] since that seemed to make sense since we just
-shifted the input signal to the right... The phase plot is all shifted now.</b>
+shifted the input signal to the right... The phase plot is all shifted now. I
+researched this a bit: The linear segments of the sawtooth represent the linear phase shift caused by the delay.
+This is because of phase wrapping. Aparently there is an extra term due to the
+delay and the $arg(y[n]) = arg(X[n]) - \frac{2 \pi*delay}{N}$ </b>
 </div>
 """
 
@@ -400,8 +403,6 @@ shifted the input signal to the right... The phase plot is all shifted now.</b>
 
 from numpy.fft import fft as fft
 
-
-
 N = 128
 # digital radian frequencies
 t = np.linspace(-np.pi, np.pi, num = N)
@@ -414,21 +415,23 @@ x[0], x[1], x[2] = 1, 1, 1
 xdft = np.fft.fft(x,128)
 
 # shift the bunch to the right
-y = np.roll(x,5,0)
+y = np.roll(x,5)
 
 ydft = np.fft.fft(y,128)
 
+nicephasespecplot(N=N,dftvalues=ydft,caption =f'Phase plot with a delay of 5',hvsize = [8,6])
 
-nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [8,6])
-
-
-
+nicemagspecplot(N=N,dftvalues=ydft,caption =f'Mag plot with a delay of 5',hvsize = [8 ,6])
 y = np.roll(x,20,0)
 
 ydft = np.fft.fft(y,128)
 
+nicephasespecplot(N=N,dftvalues=ydft,caption =f'phase plot with a delay of 20',hvsize = [8 ,6])
 
-nicephasespecplot(N=N,dftvalues=ydft,caption ='Phase plot',hvsize = [8 ,6])
+nicemagspecplot(N=N,dftvalues=ydft,caption =f'mag plot with a delay of 20',hvsize = [8 ,6])
+
+
+
 
 # %% [markdown]
 """
@@ -478,9 +481,9 @@ def fft_shifted(x):
 y_dropped = np.zeros_like(x)
 y_dropped[:-1] = x[1:]
 
-nicephasespecplot(N=N,dftvalues=fft_shifted(y_dropped),caption ='Phase plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=fft_shifted(y_dropped),caption ='Phase plot',hvsize = [8,6])
 
-nicemagspecplot(N=N,dftvalues=fft_shifted(y_dropped),caption ='Phase plot',hvsize = [16,9])
+nicemagspecplot(N=N,dftvalues=fft_shifted(y_dropped),caption ='Mag plot',hvsize = [8,6])
 
 # %% [markdown]
 """
@@ -534,9 +537,9 @@ def fft_shift(x):
 # y_circular = np.roll(x,-1)
 
 y_circular = x
-nicephasespecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize = [16,9])
+nicephasespecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Phase plot',hvsize = [8,6])
 
-nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Mag plot',hvsize = [16,9])
+nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Mag plot',hvsize = [8,6])
 
 # %% [markdown]
 """
@@ -552,7 +555,9 @@ nicemagspecplot(N=N,dftvalues=fft_shift(y_circular),caption ='Mag plot',hvsize =
 <div class="alert alert-block alert-success">
     <b> The magplot is as we had expected but the phaseplot seems weird and
 circles back around at the edges. That is not so strange, but the periodicity
-therof seems off. <b>
+therof seems off. Explanation math, because it wraps around its equivalent to
+delaying as much as the signal length so the speed of the extra term is super
+duper fast. <b>
 </div>
 """
 
