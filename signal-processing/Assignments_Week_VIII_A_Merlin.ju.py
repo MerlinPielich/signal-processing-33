@@ -252,13 +252,13 @@ print(f"The length of time for each frame is approximately: {512/44100:.5f}")
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b>So the length of ech frame is about 0.01 seconds.</b>
 </div>
 """
 
 # %% [markdown]
-r"""
-<br>
+"""
+""" <br>
 
 We now have the signal available as a collection of spectra computed on a frame-by-frame basis.  Remember that for an $N$-point DFT, we obtain $N/2+1$ unique DFT coefficients, the other $N/2-1$ coefficients can be recovered because of the complex-conjugated symmetry of the spectum. However, whereas each signal samples is real-valued, the DFT coefficients are complex numbers requiring the storage of 2 numbers (real and imaginary part) per DFT coefficient. It seems therefore that in total we have $2.(N/2+1) = N+2 $ numbers to store instead of $N$ samples. However, the DFT coefficient 0 and $N/2$ are always real-valued, ending up with exactly $N$ numbers to store.
 
@@ -275,29 +275,36 @@ solution will work.**
 
 <br>
 """
+"""
 
 # %%
 # Write your code here
-num_frames, N = MMFRAMES.shape
+def makeCMFRAMES(L,clipName):
+    full_clip_name = clipName + ".wav"
+    musicData = wv.read(full_clip_name)
+    mmdata = musicData[1]
+    mmfreq = musicData[0]
+    MMFRAMES = mmdata[:len(mmdata) - len(mmdata)%512]
+    MMFRAMES = [np.fft.fft(MMFRAMES[i:i+512]) for i in range(0, len(MMFRAMES), 512)]
+    mmdataend = np.fft.fft(mmdata[len(mmdata) - len(mmdata)%512:], n = 512)
+    MMFRAMES = np.array(MMFRAMES)
+    num_frames, N = MMFRAMES.shape
+    CMFRAMES = np.zeros_like(MMFRAMES, dtype=complex)
+    keep_count = 2 * L - 1
+    for i in range(num_frames):
+        spectrum = MMFRAMES[i]
+        sorted_indices = np.argsort(np.abs(spectrum))
+        largest_indices = sorted_indices[-keep_count:]
+        CMFRAMES[i, largest_indices] = spectrum[largest_indices]
 
-# Prepare output array
-CMFRAMES = np.zeros_like(MMFRAMES, dtype=complex)
+    print(f"The number of values in the original:           {len(musicData[1])}")
+    print(f"The number of values in the compressed version: {(np.count_nonzero(CMFRAMES.flatten()))}")
+    numberOfNonzeroCoefficients = np.count_nonzero(CMFRAMES)
+    print(f"The reduction factor is:                        {1/(numberOfNonzeroCoefficients / len(musicData[1]))}")
+    return num_frames,mmfreq, CMFRAMES
 
-# Keep 2L-1 coefficients per frame
 L = 8
-keep_count = 2 * L - 1
-
-for i in range(num_frames):
-    spectrum = MMFRAMES[i]
-
-    # Get the indices of coefficients sorted by magnitude
-    sorted_indices = np.argsort(np.abs(spectrum))
-    
-    # Take the keep_count largest ones
-    largest_indices = sorted_indices[-keep_count:]
-
-    # Keep only these; zero out others
-    CMFRAMES[i, largest_indices] = spectrum[largest_indices]
+num_frames, frequency, CMFRAMES = makeCMFRAMES(L,"data/musicclip")
 
 # %% [markdown]
 """
@@ -315,7 +322,10 @@ for i in range(num_frames):
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b>Compression factor is frame_size/(2L-1). So in this case we would have
+    512/(2*8-1) = 34. Becuase for every frame  we have L+1 values now. The
+    DFT is symmetric (real signal) so if we keep the top half we still have
+    the full pairs.</b>
 </div>
 """
 
@@ -334,8 +344,16 @@ Different pseudo-colors indicate different magnitude/size of DFT coefficients in
 
 # %%
 # Write your code here
+for i in [8,16,32,64]:
 
-plt.pcolor(np.log(np.abs(CMFRAMES[0:100,:int(num_frames/8)].T)+0.001))
+
+    num_frames,frequency,fraems = makeCMFRAMES(i,"data/musicclip")
+    
+    plt.pcolor(np.log(np.abs(fraems[0:100,:int(num_frames/8)].T)+0.001))
+                 
+    plt.show()
+
+
 
 # %% [markdown]
 """
@@ -349,7 +367,8 @@ plt.pcolor(np.log(np.abs(CMFRAMES[0:100,:int(num_frames/8)].T)+0.001))
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b>The seperation of the frames are clearly visible. bigger L makes
+    bigger coefficients. Bigger usually at the sides. </b>
 </div>
 """
 
@@ -364,11 +383,15 @@ plt.pcolor(np.log(np.abs(CMFRAMES[0:100,:int(num_frames/8)].T)+0.001))
 
 # %%
 # Write your code here
+for L in [4,8,16,32,64,128,256]:
 
-reconstructed_frames = np.fft.ifft(CMFRAMES, axis=1).real
-compressed_audio = reconstructed_frames.flatten()
-display(Audio(compressed_audio, rate=mmfreq))
-wv.write(f'data/musicclip_L{L}.wav', mmfreq, compressed_audio.astype(np.float32))
+    num_frames,frequency,CMFRAMES = makeCMFRAMES(L,"data/musicclip")
+    reconstructed_frames = np.fft.ifft(CMFRAMES, axis=1).real
+    print(f"frame length {len(CMFRAMES[1])}")
+    compressed_audio = reconstructed_frames.flatten()
+    display(Audio(compressed_audio, rate=int(frequency)))
+    wv.write(f'data/musicclip_L{L}.wav', L, compressed_audio.astype(np.float32))
+
 
 # %% [markdown]
 """
@@ -382,7 +405,8 @@ wv.write(f'data/musicclip_L{L}.wav', mmfreq, compressed_audio.astype(np.float32)
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b>To be honest, only the last one is acceptable. The others are very
+    watery.</b>
 </div>
 """
 
@@ -398,26 +422,32 @@ wv.write(f'data/musicclip_L{L}.wav', mmfreq, compressed_audio.astype(np.float32)
 # %%
 # Write your code here
 
+files = ["data/welkom", "data/musicclip", "data/querysongs/Query_Call_Me_1"]
 
-for L in range(2,64,4):
-    keep_count = 2 * L - 1
-    CMFRAMES = np.zeros_like(MMFRAMES, dtype=complex)
+for file in files:
+    for L in range(32,129,32):
+        keep_count = 2 * L - 1
+        num_frames,frequency, CMFRAMES = makeCMFRAMES(L,file)
+        reconstructed_frames = np.fft.ifft(CMFRAMES, axis=1).real
+        mmdata = CMFRAMES
+        compressed_audio = reconstructed_frames.flatten()
+        compressed_audio /= np.max(np.abs(compressed_audio))
+        for i in range(len(mmdata)):
+            spectrum = mmdata[i]
+            largest_indices = np.argsort(np.abs(spectrum))[-keep_count:]
+            CMFRAMES[i, largest_indices] = spectrum[largest_indices]
 
-    for i in range(MMFRAMES.shape[0]):
-        spectrum = MMFRAMES[i]
-        largest_indices = np.argsort(np.abs(spectrum))[-keep_count:]
-        CMFRAMES[i, largest_indices] = spectrum[largest_indices]
-
-    reconstructed_frames = np.fft.ifft(CMFRAMES, axis=1).real
-    compressed_audio = reconstructed_frames.flatten()
-
-    print(f"Listening to compressed music with L={L}")
-    display(Audio(compressed_audio, rate=mmfreq))
+        reconstructed_frames = np.fft.ifft(CMFRAMES, axis=1, n=512).real
+        compressed_audio = reconstructed_frames.flatten()
+        print("------                       ------")
+        print(f"Listening to compressed music of file {file} with L={L}")
+        display(Audio(compressed_audio, rate=frequency))
 
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b> for the welkom one it does not really matter too much. For the others
+    you still hear its shit</b>
 </div>
 """
 
@@ -427,7 +457,8 @@ for L in range(2,64,4):
 """
 
 # %% [markdown]
-r"""
+"""
+"""
 <!---PYTHON ASSIGNMENT VIII.2 ---------------------------------------------------------------------->
   
 <h3 style="color:blue;"> <u>Python Hands-on Assignment VIII.2:  Music identification, at the core of Shazam & more</u></h3>  
@@ -460,57 +491,55 @@ Rather than storing the spectrum of the songs, a highly compact binary represent
 
 <br>
 """
+"""
 
 # %%
 # Write your code here
 
-musicfiles = ['data/querysongs/Query_Call_Me_1.wav','data/querysongs/query_call_me_2.wav',\
-              'data/querysongs/query_call_me_3.wav','data/querysongs/query_call_me_4.wav',\
-              'data/querysongs/query_call_me_5.wav',\
-              'data/querysongs/query_get_lucky_1.wav','data/querysongs/query_get_lucky_2.wav',\
-              'data/querysongs/query_get_lucky_3.wav','data/querysongs/query_get_lucky_4.wav',\
-              'data/querysongs/query_get_lucky_5.wav',\
-              'data/querysongs/query_scream_shout_1.wav','data/querysongs/query_scream_shout_2.wav',\
-              'data/querysongs/query_scream_shout_3.wav','data/querysongs/query_scream_shout_4.wav',\
-              'data/querysongs/query_scream_shout_5.wav',\
-              'data/querysongs/query_locked_out_1.wav','data/querysongs/query_locked_out_2.wav',\
-              'data/querysongs/query_locked_out_3.wav','data/querysongs/query_locked_out_4.wav',\
-              'data/querysongs/query_locked_out_5.wav',\
-              'data/querysongs/query_blurred_lines_1.wav','data/querysongs/query_blurred_lines_2.wav',\
-              'data/querysongs/query_blurred_lines_3.wav','data/querysongs/query_blurred_lines_4.wav',\
-              'data/querysongs/query_blurred_lines_5.wav']
-mmdata = musicfiles[0]
-mmdata = wv.read(musicfiles[0])[1]
-print(mmdata)
+musicfiles = ['data/querysongs/Query_Call_Me_1.wav','data/querysongs/Query_Call_Me_2.wav',\
+              'data/querysongs/Query_Ball_Me_3.wav','data/querysongs/Query_Call_Me_4.wav',\
+              'data/querysongs/Query_Ball_Me_5.wav',\
+              'data/querysongs/Query_Bet_Lucky_1.wav','data/querysongs/Query_Get_Lucky_2.wav',\
+              'data/querysongs/Query_Bet_Lucky_3.wav','data/querysongs/Query_Get_Lucky_4.wav',\
+              'data/querysongs/Query_Bet_Lucky_5.wav',\
+              'data/querysongs/Query_Bcream_Shout_1.wav','data/querysongs/Query_Scream_Shout_2.wav',\
+              'data/querysongs/Query_Bcream_Shout_3.wav','data/querysongs/Query_Scream_Shout_4.wav',\
+              'data/querysongs/Query_Bcream_Shout_5.wav',\
+              'data/querysongs/Query_Bocked_Out_1.wav','data/querysongs/Query_Locked_Out_2.wav',\
+              'data/querysongs/Query_Bocked_Out_3.wav','data/querysongs/Query_Locked_Out_4.wav',\
+              'data/querysongs/Query_Bocked_Out_5.wav',\
+              'data/querysongs/Query_Blurred_Lines_1.wav','data/querysongs/Query_Blurred_Lines_2.wav',\
+              'data/querysongs/Query_Blurred_Lines_3.wav','data/querysongs/Query_Blurred_Lines_4.wav',\
+              'data/querysongs/Query_Blurred_Lines_5.wav']
+for file in musicfiles:
+    mmdata = wv.read(file)[1]
+    print(mmdata)
 
-MMFRAMESLENGTH = len(mmdata)//512
-
-
-MMFRAMES = [np.fft.fft(mmdata[i*512:(i+1)*512],512) for i in range(MMFRAMESLENGTH)]
-print(len(MMFRAMES))
-
-MMFRAMES = np.array(MMFRAMES)
-num_frames, N = MMFRAMES.shape
-
-MAGMFRAMES = np.zeros_like(MMFRAMES, dtype=complex)
-
-L = 8
-keep_count = 2 * L - 1
-
-MAGMFRAMES = np.abs(MMFRAMES)
+    MMFRAMESLENGTH = len(mmdata)//512
 
 
+    MMFRAMES = [np.fft.fft(mmdata[i*512:(i+1)*512],512) for i in range(MMFRAMESLENGTH)]
+    print(len(MMFRAMES))
 
-plt.figure(figsize=(10, 6))
-plt.pcolormesh(np.log1p(MAGMFRAMES.T))
-plt.xlabel("Frame index")
-plt.ylabel("Frequency bin")
-plt.title("Log-magnitude spectrogram")
-plt.colorbar(label="Log magnitude")
-plt.show()
+    MMFRAMES = np.array(MMFRAMES)
+    num_frames, N = MMFRAMES.shape
+
+    MAGMFRAMES = np.zeros_like(MMFRAMES, dtype=complex)
+
+    L = 8
+    keep_count = 2 * L - 1
+
+    MAGMFRAMES = np.abs(MMFRAMES)
 
 
 
+    plt.figure(figsize=(10, 6))
+    plt.pcolormesh(np.log1p(MAGMFRAMES.T))
+    plt.xlabel("Frame index")
+    plt.ylabel("Frequency bin")
+    plt.title("Log-magnitude spectrogram")
+    plt.colorbar(label="Log magnitude")
+    plt.show()
 
 # %% [markdown]
 """
@@ -532,18 +561,15 @@ BSB = np.load('data/bark_scale_band_id.pkl')
 
 print(BSB)
 
-
-
-
-
-
 # %% [markdown]
+"""
 r"""
 <br>
 
 **For each frame, add the (magnitude of the) DFT coefficients that belong to the same Bark-scale band, yielding a array with 17 values for each frame.** These values are called Bark-scale energies. Make use of the array `BarkScaleBandID`. **Store the resulting $M \times 17$  Bark-scale energies as a 2D array `BB`. Display the resulting Bark-scale energies using a pseudo-color plot.**
 
 <br>
+"""
 """
 
 # %%
@@ -575,6 +601,7 @@ plt.ylabel("bark band")
 plt.title("Log-bark spectrogram")
 plt.colorbar(label="Log magnitude")
 plt.show()
+
 # %% [markdown]
 """
 <br>
@@ -621,13 +648,16 @@ plt.xlabel("Frame index (time)")
 plt.ylabel("Bark-band difference index")
 plt.title("Binary Fingerprint (M x 16)")
 plt.show()
+
 # %% [markdown]
+"""
 r"""
 <br>
 
 You are now given a fingerprint of an unknown piece of music. **Load this $256 \times 16$ fingerprint from the file `data/fingerprint.pkl`. Compare the loaded fingerprint with the fingerprints computed from each of the 25 music clips (listed in the above table). Count the number of differences $D$ between the fingerprint pairs, and compute the Bit Error Rate (BER)** as $ BER=\frac{D}{256 \times 16}$. Make sure to show the BER for each music clip.
 
 <br>
+"""
 """
 
 # %%
@@ -702,6 +732,7 @@ plt.show()
 
 best_match_idx = np.argmin(BERs)
 print(f"Best match: {musicfiles[best_match_idx]} (BER = {BERs[best_match_idx]:.4f})")
+
 # %% [markdown]
 """
 <br>
@@ -714,7 +745,7 @@ print(f"Best match: {musicfiles[best_match_idx]} (BER = {BERs[best_match_idx]:.4
 # %% [markdown]
 """
 <div class="alert alert-block alert-success">
-    <b>Your answer goes here.</b>
+    <b> I would chooose something below 0.3 probably.</b>
 </div>
 """
 
